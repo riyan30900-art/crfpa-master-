@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172554">
+  <title>CRFPA Master</title>
+  <style>
+    :root{--navy:#172554;--blue:#3157a4;--ink:#172033;--muted:#667085;--line:#e6eaf0;--paper:#f6f8fc;--white:#fff;--green:#147d54;--red:#b42318}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    header{background:var(--navy);color:white;padding:25px max(22px,calc((100% - 1120px)/2));display:flex;align-items:center;justify-content:space-between;gap:20px}
+    .brand{font-weight:800;font-size:22px;letter-spacing:-.5px}.brand span{color:#a9c5ff}.sub{color:#cbd5e1;font-size:13px}
+    main{max-width:1120px;margin:28px auto;padding:0 20px}.welcome{margin-bottom:22px}.welcome h1{font-size:27px;margin:0 0 5px;letter-spacing:-.7px}.welcome p{color:var(--muted);margin:0}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0 24px}.stat,.panel,.card{background:var(--white);border:1px solid var(--line);border-radius:14px}.stat{padding:16px 18px}.stat strong{font-size:25px;display:block}.stat span{font-size:13px;color:var(--muted)}
+    nav{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px}.tab{border:1px solid var(--line);background:white;border-radius:9px;padding:10px 15px;font-weight:650;color:#475467;cursor:pointer}.tab.active{background:var(--navy);border-color:var(--navy);color:white}
+    .panel{padding:22px;min-height:320px}.panel h2{margin:0 0 5px;font-size:20px}.muted{color:var(--muted)}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:17px 0}
+    input,select,textarea{font:inherit;border:1px solid #d0d5dd;border-radius:8px;padding:10px 12px;background:white;color:var(--ink);max-width:100%}input{min-width:220px}textarea{width:100%;min-height:90px;resize:vertical}
+    button{font:inherit}.primary,.secondary,.danger{border:0;border-radius:8px;padding:10px 14px;font-weight:650;cursor:pointer}.primary{background:var(--blue);color:white}.secondary{background:#eef2f8;color:#344054}.danger{background:#fff0ee;color:var(--red)}button:disabled{opacity:.45;cursor:not-allowed}
+    .list{display:grid;gap:10px;margin-top:15px}.item{border:1px solid var(--line);border-radius:10px;padding:14px}.item h3{margin:0 0 5px;font-size:16px}.item p{margin:4px 0;color:#475467}.pill{display:inline-block;background:#eef3ff;color:#3157a4;padding:3px 8px;border-radius:20px;font-size:12px;font-weight:700;margin-bottom:7px}
+    .flash{max-width:650px;min-height:190px;margin:20px auto;border:1px solid var(--line);border-radius:14px;padding:28px;display:flex;flex-direction:column;justify-content:center;text-align:center;background:#fbfcff;cursor:pointer}.flash h3{font-size:21px;margin:8px 0}.flash small{color:var(--muted)}
+    .answers{display:grid;gap:9px;margin:17px 0}.answer{padding:12px;text-align:left;background:white;border:1px solid var(--line);border-radius:9px;cursor:pointer}.answer:hover{border-color:var(--blue)}.answer.chosen{border-color:var(--blue);background:#eef3ff}.feedback{padding:12px;border-radius:9px;margin:12px 0}.good{background:#eaf7f0;color:#12633f}.bad{background:#fff0ee;color:#9b251c}
+    .empty{padding:25px;text-align:center;color:var(--muted);border:1px dashed #cbd5e1;border-radius:10px}
+    footer{max-width:1120px;margin:24px auto 40px;padding:0 20px;color:#98a2b3;font-size:12px}
+    @media(max-width:650px){header{align-items:flex-start;flex-direction:column}.stats{grid-template-columns:1fr}.panel{padding:16px}.welcome h1{font-size:23px}}
+  </style>
+</head>
+<body>
+<header><div><div class="brand">CRFPA <span>Master</span></div><div class="sub">Ton espace de révision juridique</div></div><div class="sub">Version de démarrage · données enregistrées sur cet appareil</div></header>
+<main>
+  <section class="welcome"><h1>Révise efficacement.</h1><p>Fiches, flashcards, QCM et entraînement au cas pratique réunis au même endroit.</p></section>
+  <section class="stats">
+    <div class="stat"><strong id="statCards">0</strong><span>Flashcards maîtrisées</span></div>
+    <div class="stat"><strong id="statScore">—</strong><span>Dernier score au QCM</span></div>
+    <div class="stat"><strong id="statSheets">2</strong><span>Fiches de démonstration</span></div>
+  </section>
+  <nav aria-label="Rubriques">
+    <button class="tab active" data-tab="fiches">Fiches</button><button class="tab" data-tab="flashcards">Flashcards</button><button class="tab" data-tab="qcm">QCM</button><button class="tab" data-tab="cas">Cas pratique</button>
+  </nav>
+  <section class="panel" id="view"></section>
+</main>
+<footer>CRFPA Master · Outil personnel de révision. Vérifie toujours les textes et la jurisprudence dans tes supports de cours à jour.</footer>
+<script>
+const fiches=[
+ {title:"Responsabilité contractuelle",tag:"Droit des obligations",demande:"Obtenir des dommages-intérêts en raison de l'inexécution du contrat.",articles:"Article 1231-1 du Code civil",conditions:["Une inexécution ou une mauvaise exécution d'une obligation contractuelle","Un préjudice réparable","Un lien de causalité entre l'inexécution et le préjudice"],client:"Le créancier soutient que le débiteur n'a pas respecté l'obligation prévue au contrat et que cette inexécution lui a causé un dommage.",adverse:"Le débiteur peut contester l'existence du manquement, le préjudice ou le lien de causalité. Il peut aussi invoquer une cause d'exonération, notamment la force majeure si ses conditions sont réunies."},
+ {title:"Cession de créance",tag:"Droit des obligations",demande:"Rendre la cession de créance opposable au débiteur cédé.",articles:"Articles 1321, 1322 et 1324 du Code civil",conditions:["La créance doit être cessible","La cession doit être constatée par écrit à peine de nullité","La cession doit être notifiée au débiteur ou prise en compte par lui dans les conditions de l'article 1324"],client:"Le cessionnaire invoque l'écrit de cession et la notification ou la prise d'acte par le débiteur.",adverse:"Le débiteur peut soutenir que la cession ne lui est pas opposable et qu'il pouvait valablement payer le créancier initial."}
+];
+const cards=[
+ {q:"Quel article fonde la responsabilité contractuelle en cas d'inexécution ?",a:"L'article 1231-1 du Code civil.",why:"Il prévoit que le débiteur peut être condamné à des dommages-intérêts à raison de l'inexécution ou du retard, sauf cause étrangère exonératoire."},
+ {q:"Quelles sont les trois conditions classiques de la responsabilité contractuelle ?",a:"Une inexécution, un préjudice et un lien de causalité.",why:"Il faut établir un manquement contractuel imputable au débiteur, un dommage réparable et un lien causal."},
+ {q:"Quel article impose un écrit pour la cession de créance ?",a:"L'article 1322 du Code civil.",why:"La cession de créance doit être constatée par écrit, à peine de nullité."}
+];
+const questions=[
+ {q:"Quel texte prévoit l'exigence d'un écrit pour la cession de créance ?",opts:["Article 1322","Article 1196","Article 1240"],correct:0,why:"L'article 1322 du Code civil exige un écrit à peine de nullité."},
+ {q:"Quel article fonde principalement la responsabilité contractuelle ?",opts:["Article 1240","Article 1231-1","Article 1103"],correct:1,why:"L'article 1231-1 du Code civil vise l'inexécution ou le retard dans l'exécution d'une obligation contractuelle."},
+ {q:"Quel mécanisme permet au créancier de suspendre sa propre obligation face à une inexécution suffisamment grave ?",opts:["L'exception d'inexécution (art. 1219)","La résolution unilatérale (art. 1226)","La caducité (art. 1186)"],correct:0,why:"L'article 1219 permet à une partie de refuser d'exécuter son obligation, même exigible, si l'autre n'exécute pas la sienne et si cette inexécution est suffisamment grave."}
+];
+let cardIndex=0,flipped=false,known=Number(localStorage.getItem("crfpa-known")||0),qi=0,score=0,answered=false;
+const view=document.getElementById("view");
+function stats(){document.getElementById("statCards").textContent=known;document.getElementById("statScore").textContent=localStorage.getItem("crfpa-score")||"—";}
+function renderFiches(){view.innerHTML='<h2>Fiches de révision</h2><p class="muted">Une structure claire : demande, fondement, conditions et arguments des deux parties.</p><div class="list">'+fiches.map((f,i)=>'<article class="item"><span class="pill">'+f.tag+'</span><h3>'+f.title+'</h3><p><b>Demande :</b> '+f.demande+'</p><p><b>Fondement :</b> '+f.articles+'</p><button class="secondary" onclick="showFiche('+i+')">Ouvrir la fiche</button></article>').join('')+'</div><p class="muted" style="font-size:13px;margin-top:15px">Les fiches affichées sont des exemples de départ. Elles pourront être complétées avec tes dossiers CRFPA.</p>'}
+function showFiche(i){const f=fiches[i];view.innerHTML='<button class="secondary" onclick="renderFiches()">← Retour aux fiches</button><h2 style="margin-top:16px">'+f.title+'</h2><p><b>Demande :</b> '+f.demande+'</p><p><b>Fondement juridique :</b> '+f.articles+'</p><h3>Conditions à vérifier</h3><ol>'+f.conditions.map(x=>'<li>'+x+'</li>').join('')+'</ol><h3>Arguments du demandeur</h3><p>'+f.client+'</p><h3>Arguments de la partie adverse</h3><p>'+f.adverse+'</p>'}
+function renderCards(){flipped=false;const c=cards[cardIndex];view.innerHTML='<h2>Flashcards</h2><p class="muted">Essaie de répondre avant de retourner la carte.</p><div class="flash" onclick="flipCard()"><small>'+ (flipped?'RÉPONSE':'QUESTION') +' · '+(cardIndex+1)+' / '+cards.length+'</small><h3>'+ (flipped?c.a:c.q) +'</h3><small>Clique sur la carte pour '+(flipped?'revoir la question':'voir la réponse')+'</small>'+(flipped?'<p>'+c.why+'</p>':'')+'</div><div style="display:flex;justify-content:center;gap:9px;flex-wrap:wrap"><button class="secondary" onclick="moveCard(-1)">Précédente</button><button class="primary" onclick="flipCard()">Retourner</button><button class="secondary" onclick="moveCard(1)">Suivante</button><button class="secondary" onclick="markKnown()">Je la maîtrise</button></div>'}
+function flipCard(){flipped=!flipped;renderCards();if(flipped){const c=cards[cardIndex];view.querySelector('.flash h3').textContent=c.a;view.querySelector('.flash small').textContent='RÉPONSE · '+(cardIndex+1)+' / '+cards.length;view.querySelector('.flash p').textContent=c.why;}}
+function moveCard(d){cardIndex=(cardIndex+d+cards.length)%cards.length;renderCards()}
+function markKnown(){known++;localStorage.setItem('crfpa-known',known);stats();moveCard(1)}
+function renderQcm(){answered=false;const q=questions[qi];view.innerHTML='<h2>QCM</h2><p class="muted">Une question à la fois · '+(qi+1)+' / '+questions.length+'</p><h3>'+q.q+'</h3><div class="answers">'+q.opts.map((o,i)=>'<button class="answer" onclick="answerQ('+i+')" id="opt'+i+'">'+String.fromCharCode(65+i)+'. '+o+'</button>').join('')+'</div><div id="qfeedback"></div><button class="primary" id="nextQ" onclick="nextQuestion()" disabled>'+(qi===questions.length-1?'Terminer':'Question suivante')+'</button>'}
+function answerQ(i){if(answered)return;answered=true;const q=questions[qi];document.getElementById('opt'+i).classList.add('chosen');const ok=i===q.correct;score+=ok?1:0;document.getElementById('qfeedback').innerHTML='<div class="feedback '+(ok?'good':'bad')+'"><b>'+(ok?'Bonne réponse !':'Pas tout à fait.')+'</b><br>'+q.why+'</div>';document.getElementById('nextQ').disabled=false}
+function nextQuestion(){if(qi<questions.length-1){qi++;renderQcm()}else{const pct=Math.round(score/questions.length*100);localStorage.setItem('crfpa-score',score+'/'+questions.length+' ('+pct+'%)');stats();view.innerHTML='<h2>QCM terminé</h2><p style="font-size:24px;font-weight:800">'+score+' / '+questions.length+'</p><p class="muted">Score : '+pct+' %</p><button class="primary" onclick="qi=0;score=0;renderQcm()">Recommencer</button>'}}
+function renderCas(){view.innerHTML='<h2>Entraînement au cas pratique</h2><p class="muted">Applique la méthode : pour chaque demande, examine chaque condition et développe les arguments des deux parties.</p><div class="item"><span class="pill">Méthode</span><h3>Ta grille d'analyse</h3><ol><li>Identifier précisément la demande.</li><li>Déterminer le fondement juridique et les textes applicables.</li><li>Découper le raisonnement selon les conditions de l'article.</li><li>Pour chaque condition : argument du client, puis argument adverse.</li><li>Conclure sur les chances de succès et le remède envisageable.</li></ol></div><h3 style="margin-top:20px">Ton entraînement</h3><label for="demande"><b>Demande à traiter</b></label><textarea id="demande" placeholder="Ex. : Le créancier souhaite obtenir l'exécution du contrat..."></textarea><label for="fondement"><b>Fondement juridique / conditions</b></label><textarea id="fondement" placeholder="Articles applicables et conditions à vérifier..."></textarea><label for="arguments"><b>Arguments des deux parties</b></label><textarea id="arguments" placeholder="Pour chaque condition : argument du demandeur puis argument adverse..."></textarea><button class="primary" onclick="saveCase()">Enregistrer mon brouillon</button><p id="saved" class="muted"></p><div id="previous"></div>';const saved=localStorage.getItem('crfpa-case');if(saved){document.getElementById('previous').innerHTML='<p class="muted">Un brouillon est enregistré sur cet appareil.</p><button class="secondary" onclick="loadCase()">Recharger le brouillon</button>'}}
+function saveCase(){const obj={demande:document.getElementById('demande').value, fondement:document.getElementById('fondement').value,arguments:document.getElementById('arguments').value};localStorage.setItem('crfpa-case',JSON.stringify(obj));document.getElementById('saved').textContent='Brouillon enregistré sur cet appareil.'}
+function loadCase(){const o=JSON.parse(localStorage.getItem('crfpa-case')||'{}');['demande','fondement','arguments'].forEach(k=>document.getElementById(k).value=o[k]||'')}
+function switchTab(tab){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));({fiches:renderFiches,flashcards:renderCards,qcm:()=>{qi=0;score=0;renderQcm()},cas:renderCas}[tab])()}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+stats();renderFiches();
+</script>
+</body>
+</html>
