@@ -486,8 +486,12 @@ function renderCas(){view.innerHTML=`
 const saved=localStorage.getItem('crfpa-case');if(saved){document.getElementById('previous').innerHTML='<p class="muted">Un brouillon est enregistré sur cet appareil.</p><button class="secondary" onclick="loadCase()">Recharger le brouillon</button>'}}
 function saveCase(){const obj={demande:document.getElementById('demande').value, fondement:document.getElementById('fondement').value,arguments:document.getElementById('arguments').value};localStorage.setItem('crfpa-case',JSON.stringify(obj));document.getElementById('saved').textContent='Brouillon enregistré sur cet appareil.'}
 function loadCase(){const o=JSON.parse(localStorage.getItem('crfpa-case')||'{}');['demande','fondement','arguments'].forEach(k=>document.getElementById(k).value=o[k]||'')}
-function switchTab(tab){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));({crfpa:renderCRFPA,flashcards:renderCards}[tab])()}
-document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+function switchTab(tab){
+ const renderers={dashboard:renderDashboard,crfpa:renderCRFPA,flashcards:renderCards,qcm:renderQcm,cas:renderCas,planning:renderPlanning,profile:renderProfile};
+ if(!Object.prototype.hasOwnProperty.call(renderers,tab))return;
+ document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+ renderers[tab]();
+}
 /* Initialisation déplacée après le chargement des modules cloud. */
 
 
@@ -496,7 +500,7 @@ const CRFPA_SUPABASE_URL = "https://wpyouvepoueemutxydwi.supabase.co";
 const CRFPA_SUPABASE_KEY = "sb_publishable_9GBxl-1gH4soMIIzJkIh7Q_BZfDchtl";
 const crfpaCloud = window.supabase.createClient(CRFPA_SUPABASE_URL, CRFPA_SUPABASE_KEY);
 let cloudUser=null, cloudProgress={}, cloudQuizzes=[], cloudSessions=[], cloudTasks=[], cloudCases=[];
-let activeStudyStarted=null, activeCaseId=null, quizAnswers=[], currentTaskFilter="all";
+let activeStudyStarted=null, activeCaseId=null, quizAnswers=[], quizStartedAt=null, currentTaskFilter="all";
 const cloudNow=()=>new Date().toISOString();
 const cloudEsc=(v)=>escapeHtml(v==null?"":String(v));
 const cardCloudId=(i)=>"contracts-specials-"+String(i).padStart(4,"0");
@@ -617,7 +621,11 @@ async function saveFlashcardGrade(index,grade){
 }
 function renderCards(){
  if(!cards.length){view.innerHTML="<p>Aucune flashcard disponible.</p>";return;}
- if(!cloudUser){view.innerHTML='<h2>Flashcards intelligentes</h2><div class="cloud-note">Connecte-toi pour enregistrer ta progression et activer la répétition espacée entre tes appareils.</div><button class="primary" onclick="showAccount()">Se connecter</button>';return;}
+ if(!cloudUser){
+  const guestCard=cards[cardIndex],guestKnown=Number(localStorage.getItem("crfpa-known")||0);
+  view.innerHTML='<h2>Flashcards</h2><p class="muted">Mode libre · '+(cardIndex+1)+' / '+cards.length+' · '+guestKnown+' carte(s) marquée(s) comme maîtrisée(s) sur cet appareil.</p><div class="flash" onclick="flipCard()"><small>'+(flipped?'RÉPONSE':'QUESTION')+'</small><h3>'+escapeHtml(flipped?guestCard.a:guestCard.q)+'</h3>'+(flipped?'<p>'+escapeHtml(guestCard.why||"")+'</p>':'<small>Clique pour afficher la réponse.</small>')+'</div><div style="display:flex;justify-content:center;gap:9px;flex-wrap:wrap"><button class="secondary" onclick="moveCard(-1)">Précédente</button><button class="primary" onclick="flipCard()">Retourner</button><button class="secondary" onclick="moveCard(1)">Suivante</button><button class="secondary" onclick="markKnown()">Je la maîtrise</button></div><p class="muted" style="margin-top:14px">Connecte-toi lorsque tu le souhaites pour synchroniser tes révisions et activer la répétition espacée sur tous tes appareils.</p><button class="secondary" onclick="showAccount()">Synchroniser ma progression</button>';
+  return;
+ }
  const due=cards.map((c,i)=>({c,i,p:cloudProgress[cardCloudId(i)]})).filter(x=>!x.p||!x.p.due_at||new Date(x.p.due_at)<=new Date());
  let idx=cardIndex%cards.length,entry={c:cards[idx],i:idx,p:cloudProgress[cardCloudId(idx)]};
  if(due.length)entry=due[0];
@@ -629,7 +637,10 @@ function renderCards(){
 }
 function flipCard(){flipped=!flipped;renderCards();}
 function moveCard(d){cardIndex=(cardIndex+d+cards.length)%cards.length;flipped=false;renderCards();}
-function markKnown(){saveFlashcardGrade(cardIndex,5);}
+function markKnown(){
+ if(!cloudUser){const n=Number(localStorage.getItem("crfpa-known")||0)+1;localStorage.setItem("crfpa-known",String(n));known=n;moveCard(1);return;}
+ saveFlashcardGrade(cardIndex,5);
+}
 function startStudySession(){
  if(!cloudUser){showAccount();return;}
  if(activeStudyStarted){alert("Une session est déjà en cours.");return;}
@@ -700,12 +711,23 @@ const oldRenderQcm=renderQcm;
 renderQcm=function(){quizAnswers=[];oldRenderQcm();};
 const oldAnswerQ=answerQ;
 answerQ=function(i){if(answered)return;const q=questions[qi];oldAnswerQ(i);quizAnswers.push({question_index:qi,selected:i,correct:i===q.correct});};
+const crfpaOriginalRenderQcm=renderQcm;
+renderQcm=function(){
+ if(qi===0){quizAnswers=[];quizStartedAt=Date.now();}
+ return crfpaOriginalRenderQcm();
+};
+const crfpaOriginalAnswerQ=answerQ;
+answerQ=function(i){
+ if(!answered){const q=questions[qi];quizAnswers.push({question:qi+1,selected:i,correct:i===q.correct});}
+ return crfpaOriginalAnswerQ(i);
+};
 const oldNextQuestion=nextQuestion;
 nextQuestion=function(){
  const done=qi===questions.length-1;
  if(done&&cloudUser){
   const total=questions.length,correct=score,pct=total?Math.round(correct/total*100):0;
-  crfpaCloud.from("quiz_attempts").insert({user_id:cloudUser.id,year:null,subject:"QCM général",quiz_type:"qcm",score:pct,total,correct,duration_seconds:0,answers:quizAnswers}).then(({error})=>{if(error)console.error(error);else loadCloudData();});
+  const duration=Math.max(0,Math.round((Date.now()-(quizStartedAt||Date.now()))/1000));
+  crfpaCloud.from("quiz_attempts").insert({user_id:cloudUser.id,year:null,subject:"QCM général",quiz_type:"qcm",score:pct,total,correct,duration_seconds:duration,answers:quizAnswers}).then(({error})=>{if(error)console.error(error);else loadCloudData();});
  }
  return oldNextQuestion();
 };
