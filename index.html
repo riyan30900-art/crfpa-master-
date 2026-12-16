@@ -266,6 +266,16 @@ footer{color:#8b96aa}
 @media(max-width:720px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-grid{grid-template-columns:1fr}.profile-grid{grid-template-columns:1fr}header{gap:12px}.account-area{width:100%}}
 @media(max-width:480px){.stats{grid-template-columns:1fr 1fr}.tab{padding:9px 11px;font-size:12px}}
 
+
+.badge-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
+.achievement{display:grid;grid-template-columns:32px 1fr;gap:8px;align-items:center;padding:10px;border:1px solid #e4e8f1;border-radius:11px;background:#fff;min-width:0}
+.achievement>span{font-size:22px;grid-row:span 2}
+.achievement b{display:block;font-size:12px;color:#34436b}
+.achievement small{display:block;font-size:11px;color:#7a8497}
+.achievement em{grid-column:2;font-size:10px;font-style:normal;color:#16866a}
+.achievement.locked{opacity:.55;background:#f7f8fb}
+@media(max-width:520px){.badge-grid{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -568,7 +578,7 @@ function renderDashboard(){
  view.innerHTML='<div class="welcome"><h2>Ton tableau de bord</h2><p class="muted">Une vue claire de tes progrès et de tes prochaines révisions.</p></div>'+
  '<div class="dashboard-grid"><section class="dash-card"><h3>Ma progression en flashcards</h3><div class="metric-big">'+pct+' %</div><div class="progress-line"><span style="width:'+pct+'%"></span></div><p class="muted">'+mastered+' cartes maîtrisées sur '+total+' · '+due+' à revoir aujourd’hui</p><button class="primary" onclick="switchTab(\'flashcards\')">Lancer mes révisions</button></section>'+
  '<section class="dash-card"><h3>Mon rythme</h3><div class="profile-grid"><div><div class="metric-big">'+(mins/60).toFixed(1)+' h</div><small class="muted">Temps cumulé</small></div><div><div class="metric-big">'+getStreak()+'</div><small class="muted">Jour(s) de série</small></div><div><div class="metric-big">'+(todaySecs/60).toFixed(0)+'</div><small class="muted">Minutes aujourd’hui</small></div><div><div class="metric-big">'+tasksOpen+'</div><small class="muted">Tâches à faire</small></div></div></section>'+
- '<section class="dash-card"><h3>Évolution de mes QCM</h3>'+recent+'<p class="muted">Moyenne des tentatives : '+averageQuiz()+' % · '+cloudQuizzes.length+' tentative(s)</p></section>'+
+ '<section class="dash-card"><h3>Évolution de mes QCM</h3>'+recent+'<p class="muted">Moyenne des tentatives : '+averageQuiz()+' % · '+cloudQuizzes.length+' tentative(s)</p></section>'+achievementMarkup()+
  '<section class="dash-card"><h3>Objectif du jour</h3><p class="muted">Objectif indicatif : 90 minutes de travail.</p><div class="metric-big">'+Math.min(100,Math.round(todaySecs/5400*100))+' %</div><div class="progress-line"><span style="width:'+Math.min(100,todaySecs/5400*100)+'%"></span></div><button class="secondary" onclick="startStudySession()">Démarrer une session</button> <button class="secondary" onclick="stopStudySession()">Terminer</button></section></div>'+
  '<div class="cloud-note">'+(cloudUser?'Synchronisation active pour '+cloudEsc(cloudUser.email)+'.':'Connecte-toi pour activer la sauvegarde cloud et retrouver tes données sur ton iPhone.')+'</div>'+
  '<div class="toolbar"><button class="secondary" onclick="switchTab(\'planning\')">Voir mon planning ('+tasksOpen+')</button><button class="secondary" onclick="switchTab(\'profile\')">Mes statistiques détaillées</button></div>';
@@ -631,6 +641,25 @@ async function toggleStudyTask(id,done){
 async function deleteStudyTask(id){
  if(!confirm("Supprimer cette tâche ?"))return;
  const {error}=await crfpaCloud.from("study_tasks").delete().eq("id",id).eq("user_id",cloudUser.id);if(error){alert(error.message);return;}await loadCloudData();renderPlanning();
+}
+
+function achievementData(){
+ const progress=Object.values(cloudProgress),reviews=progress.reduce((n,x)=>n+Number(x.repetitions||0),0),minutes=Math.round(cloudSessions.reduce((n,x)=>n+Number(x.duration_seconds||0),0)/60),streak=getStreak(),avg=averageQuiz();
+ const defs=[
+  ["first-review","Première carte","Réviser une première flashcard",reviews>=1,"✨"],
+  ["ten-reviews","En mouvement","Effectuer 10 révisions",reviews>=10,"📚"],
+  ["fifty-reviews","Mémoire active","Effectuer 50 révisions",reviews>=50,"🧠"],
+  ["hundred-reviews","Mémoire d'acier","Effectuer 100 révisions",reviews>=100,"🏆"],
+  ["first-qcm","Premier QCM","Terminer un premier QCM",cloudQuizzes.length>=1,"🎯"],
+  ["high-score","Mention très bien","Atteindre 80 % de moyenne aux QCM",cloudQuizzes.length>0&&avg>=80,"⭐"],
+  ["streak-three","Régularité","Réviser 3 jours de suite",streak>=3,"🔥"],
+  ["five-hours","Endurance","Cumuler 5 heures de révision",minutes>=300,"⏱️"]
+ ];
+ return {reviews,minutes,streak,xp:reviews*10+cloudQuizzes.length*25+cloudSessions.length*5,badges:defs};
+}
+function achievementMarkup(){
+ const a=achievementData();
+ return '<section class="dash-card"><h3>Mes réussites</h3><div class="profile-grid"><div><div class="metric-big">'+a.xp+'</div><small class="muted">Points d’expérience</small></div><div><div class="metric-big">'+Math.max(1,Math.floor(a.xp/250)+1)+'</div><small class="muted">Niveau actuel</small></div></div><div class="progress-line"><span style="width:'+((a.xp%250)/250*100)+'%"></span></div><p class="muted">Encore '+(250-a.xp%250)+' XP avant le niveau suivant.</p><div class="badge-grid">'+a.badges.map(b=>'<div class="achievement '+(b[3]?'unlocked':'locked')+'"><span>'+b[4]+'</span><div><b>'+cloudEsc(b[1])+'</b><small>'+cloudEsc(b[2])+'</small></div><em>'+(b[3]?'Débloqué':'À obtenir')+'</em></div>').join("")+'</div></section>';
 }
 function renderProfile(){
  if(!cloudUser){view.innerHTML='<h2>Mon profil</h2><p class="muted">Connecte-toi pour accéder à tes statistiques personnelles et à tes données sauvegardées.</p><button class="primary" onclick="showAccount()">Se connecter</button>';return;}
