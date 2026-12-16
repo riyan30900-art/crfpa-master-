@@ -45,6 +45,22 @@
     .crfpa-body .doc-page{display:none}
     .crfpa-tools{display:flex;justify-content:flex-end;margin-bottom:10px}
     @media(max-width:650px){.crfpa-hero{padding:18px}.crfpa-document{padding:15px}.crfpa-body{font-size:13px}}
+
+.crfpa-body .doc-block{margin:12px 0;padding:14px 16px;border:1px solid #e3e9f2;border-radius:11px;background:#fff}
+.crfpa-body .doc-block.conditions{background:#f2f6ff;border-color:#d6e2fb}
+.crfpa-body .doc-block.application{background:#f6f9ff;border-left:4px solid #4b6db5}
+.crfpa-body .doc-block.foundations{background:#f8fafc}
+.crfpa-body .doc-block.conclusion{background:#f0f8f3;border-color:#d7eadc}
+.crfpa-body .doc-label{margin:0 0 9px;color:#23458d;font-size:13px;font-weight:850;letter-spacing:.035em;text-transform:uppercase}
+.crfpa-body .condition-row{display:flex;gap:11px;align-items:flex-start;padding:9px 0;border-top:1px solid #dfe7f4;line-height:1.6}
+.crfpa-body .condition-row:first-of-type{border-top:0}
+.crfpa-body .condition-num{flex:0 0 25px;height:25px;border-radius:7px;background:#dce8ff;color:#23458d;font-weight:800;display:grid;place-items:center;font-size:12px}
+.crfpa-body .argument{margin:9px 0;padding:11px 13px;border-radius:9px;background:#fff;border:1px solid #e2e8f0}
+.crfpa-body .argument strong{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:5px;color:#294a87}
+.crfpa-body .argument.adverse{border-left:3px solid #c58b54}
+.crfpa-body .argument.client{border-left:3px solid #4b78bc}
+.crfpa-body .doc-subsection{padding:9px 12px;background:#eaf0fb;border-radius:8px}
+.crfpa-body .doc-section{margin-top:30px}
 </style>
 </head>
 <body>
@@ -79,7 +95,34 @@ let cardIndex=0,flipped=false,known=Number(localStorage.getItem("crfpa-known")||
 const view=document.getElementById("view");
 function stats(){document.getElementById("statCards").textContent=known;document.getElementById("statScore").textContent=localStorage.getItem("crfpa-score")||"—";}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function formatCrfpaText(raw){const clean=raw.replace(/<PARSED TEXT OF PAGE: [^>]+>/g,"").replace(/\f/g,"");const blocks=clean.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);return blocks.map(block=>{const t=block.replace(/\n+/g," ").replace(/\s{2,}/g," ").trim();const safe=escapeHtml(t);if(/^(PARTIE|QUESTION|I\.|II\.|III\.|IV\.|V\.|VI\.|PLAN GÉNÉRAL|VUE D’ENSEMBLE|VUE D'ENSEMBLE)/i.test(t))return '<h3 class="doc-section">'+safe+'</h3>';if(/^(\d+\.|[A-Z]\.|[A-Z]\s—|[A-Z]\s–)/.test(t)&&t.length<180)return '<h4 class="doc-subsection">'+safe+'</h4>';if(/^(FONDEMENT|FONDEMENTS|CONDITIONS|APPLICATION AU CAS|ARGUMENTS|CONCLUSION|À DÉMONTRER|DEMANDE|ARTICLES|RÈGLE|RÈGLE DE DROIT|MÉTHODE|POURQUOI|ATTENTION|EN L’ESPÈCE|EN L'ESPÈCE)/i.test(t))return '<p class="doc-label">'+safe+'</p>';if(/^(|▪|•|[-–])\s*/.test(t))return '<p class="doc-bullet">'+safe.replace(/^(|▪|•|[-–])\s*/,"")+'</p>';return '<p>'+safe+'</p>'}).join("")}
+function formatCrfpaText(raw){
+const clean=raw.replace(/<PARSED TEXT OF PAGE: [^>]+>/g,"").replace(/\f/g,"").replace(/Fiche de révision – Contrats spéciaux \| \d+/g,"").replace(/CRFPA 2018 • Fiche de révision/g,"").replace(/CRFPA 2019 • Fiche récapitulative/g,"");
+const blocks=clean.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
+let mode="";
+return blocks.map(block=>{
+const t=block.replace(/\n+/g," ").replace(/\s{2,}/g," ").trim();
+if(!t)return "";
+if(/^(FICHE DE RÉVISION|FICHE RÉCAPITULATIVE|Contrats spéciaux – Cas pratique|CRFPA 2018 —|Droit des obligations ·)/i.test(t))return '<p class="doc-label">'+escapeHtml(t)+'</p>';
+if(/^(PARTIE|QUESTION|SYNTHÈSE|PLAN GÉNÉRAL|VUE D’ENSEMBLE|VUE D'ENSEMBLE|Les arrêts à retenir|Méthode pour restituer|Mini-QCM)/i.test(t)){mode="";return '<h3 class="doc-section">'+escapeHtml(t)+'</h3>'}
+if(/^\d+\.\s+/.test(t)&&t.length<230){mode="";return '<h4 class="doc-subsection">'+escapeHtml(t)+'</h4>'}
+if(/^(A\.|B\.|C\.|D\.|E\.|F\.)\s/.test(t)&&t.length<230){mode="";return '<h4 class="doc-subsection">'+escapeHtml(t)+'</h4>'}
+if(/^(Conditions|Conditions cumulatives|Conditions principales)\s*:?$/i.test(t)){mode="conditions";return '<section class="doc-block conditions"><div class="doc-label">Conditions à vérifier</div>'}
+if(/^(Application au cas|Application|Application \/ conclusion|Application et conclusion|Confrontation)\s*:?$/i.test(t)){mode="application";return '<section class="doc-block application"><div class="doc-label">Application aux faits</div>'}
+if(/^(Fondements|Fondement[s]? (principal|subsidiaire|indemnitaire)|Articles|Articles complémentaires|Jurisprudence)\s*:?$/i.test(t)){mode="foundations";return '<section class="doc-block foundations"><div class="doc-label">'+escapeHtml(t.replace(/:$/,""))+'</div>'}
+if(/^(Conclusion|Conclusion \/ à mémoriser|À mémoriser|À retenir|Conclusion stratégique|Conclusion :)/i.test(t)){mode="conclusion";return '<section class="doc-block conclusion"><div class="doc-label">Conclusion et points à retenir</div><p>'+escapeHtml(t.replace(/^(Conclusion|Conclusion \/ à mémoriser|À mémoriser|À retenir|Conclusion stratégique)\s*:?\s*/i,""))+'</p>'}
+if(/^(Demande|Fondement|Règle|Règle de droit|À démontrer|Preuves utiles|Preuves à rechercher|Choix du régime|Voie procédurale|Pièges et application|Principes|Sanction|Non-cumul|Préjudices possibles|À vérifier|Attention|Méthode)\s*:/i.test(t)){const k=t.indexOf(":");return '<div class="doc-block"><div class="doc-label">'+escapeHtml(t.slice(0,k))+'</div><p>'+escapeHtml(t.slice(k+1).trim())+'</p></div>'}
+const numbered=t.match(/^(\d+)\.\s+(.+)$/);
+if(mode==="conditions"&&numbered)return '<div class="condition-row"><span class="condition-num">'+numbered[1]+'</span><span>'+escapeHtml(numbered[2])+'</span></div>';
+if(mode==="conditions"&&/^(\d+\.)/.test(t))return '<div class="condition-row">'+escapeHtml(t)+'</div>';
+if(/^LaborLex\s*[—:-]/i.test(t)||/^LawEquity\s*[—:-]/i.test(t)||/^Acquéreurs?\s*[—:-]/i.test(t)||/^Salariés\s*[—:-]/i.test(t)){return '<div class="argument client"><strong>'+escapeHtml(t.split(/[—:-]/)[0])+'</strong>'+escapeHtml(t.replace(/^[^—:-]+[—:-]\s*/,""))+'</div>'}
+if(/^FacturOnline\s*[—:-]/i.test(t)||/^François\s*[—:-]/i.test(t)||/^Vendeurs?\s*[—:-]/i.test(t)||/^Immofisca\s*[—:-]/i.test(t)){return '<div class="argument adverse"><strong>'+escapeHtml(t.split(/[—:-]/)[0])+'</strong>'+escapeHtml(t.replace(/^[^—:-]+[—:-]\s*/,""))+'</div>'}
+if(/^(|▪|•|[-–])\s*/.test(t))return '<p class="doc-bullet">'+escapeHtml(t.replace(/^(|▪|•|[-–])\s*/,""))+'</p>';
+if(mode==="conditions")return '<div class="condition-row"><span class="condition-num">•</span><span>'+escapeHtml(t)+'</span></div>';
+if(mode==="application")return '<p>'+escapeHtml(t)+'</p>';
+if(mode==="foundations")return '<p class="doc-bullet">'+escapeHtml(t)+'</p>';
+return '<p>'+escapeHtml(t)+'</p>';
+}).join("")+'</section>'.repeat(0)
+}
 function renderCRFPA(){const active=window.crfpaYear||"2017";const f=crfpaFiches.find(x=>x.year===active)||crfpaFiches[0];view.innerHTML='<div class="crfpa-shell"><div class="crfpa-hero"><div class="eyebrow">Espace de révision · Cas pratiques</div><h2>Fiches CRFPA</h2><p>Retrouve tes fiches de travail par session, avec les demandes, fondements, conditions et arguments des parties.</p></div><div class="crfpa-years">'+crfpaFiches.map(x=>'<button class="year-btn '+(x.year===active?'selected':'')+'" onclick="window.crfpaYear=\''+x.year+'\';renderCRFPA()">CRFPA '+x.year+'</button>').join('')+'</div><article class="crfpa-document"><div class="crfpa-dochead"><div><span class="crfpa-chip">SESSION '+f.year+'</span><h3>'+escapeHtml(f.title.replace(/\.(docx|pdf)$/i,"").replace(/_/g," "))+'</h3></div><span class="muted">'+f.pages.replace(/<PARSED TEXT OF PAGE: [^>]+>/g,"").split(/\n\s*\n/).filter(Boolean).length+' sections de lecture</span></div><div class="crfpa-body">'+formatCrfpaText(f.pages)+'</div></article></div>'}
 function renderFiches(){view.innerHTML='<h2>Fiches de révision</h2><p class="muted">Une structure claire : demande, fondement, conditions et arguments des deux parties.</p><div class="list">'+fiches.map((f,i)=>'<article class="item"><span class="pill">'+f.tag+'</span><h3>'+f.title+'</h3><p><b>Demande :</b> '+f.demande+'</p><p><b>Fondement :</b> '+f.articles+'</p><button class="secondary" onclick="showFiche('+i+')">Ouvrir la fiche</button></article>').join('')+'</div><p class="muted" style="font-size:13px;margin-top:15px">Les fiches affichées sont des exemples de départ. Elles pourront être complétées avec tes dossiers CRFPA.</p>'}
 function showFiche(i){const f=fiches[i];view.innerHTML='<button class="secondary" onclick="renderFiches()">← Retour aux fiches</button><h2 style="margin-top:16px">'+f.title+'</h2><p><b>Demande :</b> '+f.demande+'</p><p><b>Fondement juridique :</b> '+f.articles+'</p><h3>Conditions à vérifier</h3><ol>'+f.conditions.map(x=>'<li>'+x+'</li>').join('')+'</ol><h3>Arguments du demandeur</h3><p>'+f.client+'</p><h3>Arguments de la partie adverse</h3><p>'+f.adverse+'</p>'}
