@@ -61,6 +61,26 @@
 .crfpa-body .argument.client{border-left:3px solid #4b78bc}
 .crfpa-body .doc-subsection{padding:9px 12px;background:#eaf0fb;border-radius:8px}
 .crfpa-body .doc-section{margin-top:30px}
+
+/* Lecture confortable des fiches : hiérarchie, couleurs et texte non-gras */
+.crfpa-body{font-size:15px!important;line-height:1.75!important;font-weight:400!important;color:#344054!important}
+.crfpa-body p,.crfpa-body li,.crfpa-body .condition-row span:last-child{font-weight:400!important;color:#344054!important}
+.crfpa-body .doc-label{display:block;font-weight:800!important;color:#24458b!important;font-size:12px!important;letter-spacing:.07em;margin:0 0 10px!important}
+.crfpa-body .doc-block{margin:18px 0!important;padding:18px 20px!important;border-radius:12px!important}
+.crfpa-body .doc-block.foundations{background:#f4f7fc!important;border-color:#dbe5f2!important}
+.crfpa-body .doc-block.conditions{background:#eef4ff!important;border-color:#d4e2fb!important}
+.crfpa-body .doc-block.application{background:#fff8ed!important;border:1px solid #f1dfc4!important;border-left:5px solid #d59a45!important}
+.crfpa-body .doc-block.conclusion{background:#eff8f1!important;border-color:#d4e9d8!important}
+.crfpa-body .doc-block p{margin:7px 0 10px!important;font-weight:400!important}
+.crfpa-body .doc-section{display:block;margin:30px 0 15px!important;padding:13px 16px!important;background:#1e376f!important;color:#fff!important;border-radius:10px!important;font-size:18px!important;font-weight:800!important}
+.crfpa-body .doc-subsection{display:block;margin:22px 0 12px!important;padding:10px 14px!important;background:#e8eef9!important;color:#23458d!important;border-radius:9px!important;font-size:15px!important;font-weight:800!important}
+.crfpa-body .condition-row{display:flex!important;gap:12px!important;align-items:flex-start!important;padding:11px 0!important;border-top:1px solid #d8e3f4!important;font-weight:400!important}
+.crfpa-body .condition-num{font-weight:800!important;flex:0 0 27px!important;height:27px!important}
+.crfpa-body .doc-bullet{padding:7px 12px 7px 27px!important;background:#fff!important;border:1px solid #e8edf4!important;border-radius:8px!important;margin:7px 0!important}
+.crfpa-body .argument{font-weight:400!important}
+.crfpa-body .argument.client{background:#f0f6ff!important;border-left:4px solid #5682c5!important}
+.crfpa-body .argument.adverse{background:#fff7ef!important;border-left:4px solid #cf9255!important}
+.crfpa-body .argument:not(strong){font-weight:400!important}
 </style>
 </head>
 <body>
@@ -96,25 +116,27 @@ const view=document.getElementById("view");
 function stats(){document.getElementById("statCards").textContent=known;document.getElementById("statScore").textContent=localStorage.getItem("crfpa-score")||"—";}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function formatCrfpaText(raw){
-const clean=raw.replace(/<PARSED TEXT OF PAGE: [^>]+>/g,"").replace(/\f/g,"").replace(/Fiche de révision – Contrats spéciaux \| \d+/g,"").replace(/CRFPA 2018 • Fiche de révision/g,"").replace(/CRFPA 2019 • Fiche récapitulative/g,"");
-const blocks=clean.replace(/\n(?=\s*\d+\.\s)/g,"\n\n").split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);let mode="",opened=false,out="";
-const close=()=>{if(opened){out+="</section>";opened=false}};
-const open=(m,label)=>{close();mode=m;opened=true;out+='<section class="doc-block '+m+'"><div class="doc-label">'+label+'</div>'};
-for(const block of blocks){const t=block.replace(/\n+/g," ").replace(/\s{2,}/g," ").trim();if(!t)continue;
+let clean=raw.replace(/<PARSED TEXT OF PAGE: [^>]+>/g,"").replace(/\f/g,"").replace(/▤||▪/g,"•").replace(/\u00a0/g," ");
+clean=clean.replace(/\s+(?=(?:Fondements|Fondement juridique|Fondement|Conditions(?: cumulatives| principales)?|Application au cas|Application|Conclusion\s*\/\s*à mémoriser|Conclusion stratégique|À mémoriser|À retenir)\s*:?)/gi,"\n\n");
+clean=clean.replace(/\s+(?=Article[s]?\s+\d{3,4}\s+du Code civil)/g,"\n");
+clean=clean.replace(/\s+(?=Article[s]?\s+\d{3,4}\s*:)/g,"\n");
+clean=clean.replace(/\s+(?=\d+\.\s+[A-ZÀÂÉÈÊÎÔÙÛÇ])/g,"\n");
+const blocks=clean.split(/\n\s*\n|\n/).map(x=>x.trim()).filter(Boolean);let mode="",out="";
+const close=()=>{if(mode){out+="</section>";mode=""}};
+const open=(m,label)=>{close();mode=m;out+='<section class="doc-block '+m+'"><div class="doc-label">'+label+'</div>'};
+for(const block of blocks){const t=block.replace(/\s{2,}/g," ").trim();if(!t)continue;
 if(/^(FICHE DE RÉVISION|FICHE RÉCAPITULATIVE|Contrats spéciaux – Cas pratique|CRFPA 2018 —|Droit des obligations ·)/i.test(t)){close();out+='<p class="doc-label">'+escapeHtml(t)+'</p>';continue}
-if(/^(PARTIE|QUESTION|SYNTHÈSE|PLAN GÉNÉRAL|VUE D’ENSEMBLE|VUE D'ENSEMBLE|Les arrêts à retenir|Méthode pour restituer|Mini-QCM)/i.test(t)){close();mode="";out+='<h3 class="doc-section">'+escapeHtml(t)+'</h3>';continue}
-if(/^\d+\.\s+/.test(t)&&t.length<230){close();mode="";out+='<h4 class="doc-subsection">'+escapeHtml(t)+'</h4>';continue}
-if(/^(A\.|B\.|C\.|D\.|E\.|F\.)\s/.test(t)&&t.length<230){close();mode="";out+='<h4 class="doc-subsection">'+escapeHtml(t)+'</h4>';continue}
+if(/^(PARTIE|QUESTION|SYNTHÈSE|PLAN GÉNÉRAL|VUE D’ENSEMBLE|VUE D'ENSEMBLE|Les arrêts à retenir|Méthode pour restituer|Mini-QCM)/i.test(t)){close();out+='<h3 class="doc-section">'+escapeHtml(t)+'</h3>';continue}
+if(/^\d+\.\s+/.test(t)&&t.length<230){close();out+='<h4 class="doc-subsection">'+escapeHtml(t)+'</h4>';continue}
+if(/^(A\.|B\.|C\.|D\.|E\.|F\.)\s/.test(t)&&t.length<230){close();out+='<h4 class="doc-subsection">'+escapeHtml(t)+'</h4>';continue}
 if(/^(Conditions|Conditions cumulatives|Conditions principales)\s*:?$/i.test(t)){open("conditions","Conditions à vérifier");continue}
 if(/^(Application au cas|Application|Application \/ conclusion|Application et conclusion|Confrontation)\s*:?$/i.test(t)){open("application","Application aux faits");continue}
-if(/^(Fondements|Fondement[s]? (principal|subsidiaire|indemnitaire)|Articles|Articles complémentaires|Jurisprudence)\s*:?$/i.test(t)){open("foundations",escapeHtml(t.replace(/:$/,"")));continue}
-if(/^(Conclusion|Conclusion \/ à mémoriser|À mémoriser|À retenir|Conclusion stratégique)\s*:?/i.test(t)){open("conclusion","Conclusion et points à retenir");const v=t.replace(/^(Conclusion|Conclusion \/ à mémoriser|À mémoriser|À retenir|Conclusion stratégique)\s*:?\s*/i,"");if(v)out+='<p>'+escapeHtml(v)+'</p>';continue}
-const numbered=t.match(/^(\d+)\.\s+(.+)$/);
-if(mode==="conditions"&&numbered){out+='<div class="condition-row"><span class="condition-num">'+numbered[1]+'</span><span>'+escapeHtml(numbered[2])+'</span></div>';continue}
-if(/^LaborLex\s*[—:-]|^LawEquity\s*[—:-]|^Acquéreurs?\s*[—:-]|^Salariés\s*[—:-]/i.test(t)){close();out+='<div class="argument client"><strong>'+escapeHtml(t.split(/[—:-]/)[0])+'</strong>'+escapeHtml(t.replace(/^[^—:-]+[—:-]\s*/,""))+'</div>';continue}
-if(/^FacturOnline\s*[—:-]|^François\s*[—:-]|^Vendeurs?\s*[—:-]|^Immofisca\s*[—:-]/i.test(t)){close();out+='<div class="argument adverse"><strong>'+escapeHtml(t.split(/[—:-]/)[0])+'</strong>'+escapeHtml(t.replace(/^[^—:-]+[—:-]\s*/,""))+'</div>';continue}
-if(/^(|▪|•|[-–])\s*/.test(t)){out+='<p class="doc-bullet">'+escapeHtml(t.replace(/^(|▪|•|[-–])\s*/,""))+'</p>';continue}
-if(mode==="conditions"){out+='<div class="condition-row"><span class="condition-num">•</span><span>'+escapeHtml(t)+'</span></div>';continue}
+if(/^(Fondements|Fondement juridique|Fondements juridiques|Fondement|Articles|Articles complémentaires|Jurisprudence)\s*:?$/i.test(t)){open("foundations","Fondements juridiques");continue}
+if(/^(Conclusion|Conclusion \/ à mémoriser|À mémoriser|À retenir|Conclusion stratégique)\s*:?/i.test(t)){open("conclusion","Conclusion / à mémoriser");const v=t.replace(/^(Conclusion|Conclusion \/ à mémoriser|À mémoriser|À retenir|Conclusion stratégique)\s*:?\s*/i,"");if(v)out+='<p>'+escapeHtml(v)+'</p>';continue}
+if(/^Article[s]?\s+\d{3,4}/i.test(t)){if(!mode)open("foundations","Articles et règles applicables");out+='<p class="doc-bullet">'+escapeHtml(t)+'</p>';continue}
+if(/^(Demande|Règle de droit|Règle|Preuves utiles|Preuves à rechercher|Sanction|À vérifier|Attention|Méthode)\s*:/i.test(t)){close();const k=t.indexOf(":");out+='<section class="doc-block"><div class="doc-label">'+escapeHtml(t.slice(0,k))+'</div><p>'+escapeHtml(t.slice(k+1).trim())+'</p></section>';continue}
+if(/^(|▪|•|[-–])\s*/.test(t)){const v=t.replace(/^(|▪|•|[-–])\s*/,"");out+='<p class="doc-bullet">'+escapeHtml(v)+'</p>';continue}
+if(mode==="conditions"){const n=t.match(/^(\d+)\.\s*(.*)$/);out+='<div class="condition-row"><span class="condition-num">'+(n?n[1]:"•")+'</span><span>'+escapeHtml(n?n[2]:t)+'</span></div>';continue}
 out+='<p>'+escapeHtml(t)+'</p>';
 }close();return out;
 }
