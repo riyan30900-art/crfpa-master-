@@ -160,7 +160,7 @@
     <div class="stat"><strong id="statSheets">3</strong><span>Fiches CRFPA intégrées</span></div>
   </section>
   <nav aria-label="Rubriques">
-    <button class="tab active" data-tab="fiches">Fiches</button><button class="tab" data-tab="crfpa">Fiches CRFPA</button><button class="tab" data-tab="flashcards">Flashcards</button><button class="tab" data-tab="qcm">QCM</button><button class="tab" data-tab="cas">Cas pratique</button>
+    <button class="tab active" data-tab="crfpa">Fiches CRFPA</button><button class="tab" data-tab="flashcards">Flashcards</button>
   </nav>
   <section class="panel" id="view"></section>
 </main>
@@ -254,9 +254,9 @@ function renderCas(){view.innerHTML=`
 const saved=localStorage.getItem('crfpa-case');if(saved){document.getElementById('previous').innerHTML='<p class="muted">Un brouillon est enregistré sur cet appareil.</p><button class="secondary" onclick="loadCase()">Recharger le brouillon</button>'}}
 function saveCase(){const obj={demande:document.getElementById('demande').value, fondement:document.getElementById('fondement').value,arguments:document.getElementById('arguments').value};localStorage.setItem('crfpa-case',JSON.stringify(obj));document.getElementById('saved').textContent='Brouillon enregistré sur cet appareil.'}
 function loadCase(){const o=JSON.parse(localStorage.getItem('crfpa-case')||'{}');['demande','fondement','arguments'].forEach(k=>document.getElementById(k).value=o[k]||'')}
-function switchTab(tab){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));({fiches:renderFiches,crfpa:renderCRFPA,flashcards:renderCards,qcm:()=>{qi=0;score=0;renderQcm()},cas:renderCas}[tab])()}
+function switchTab(tab){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));({crfpa:renderCRFPA,flashcards:renderCards}[tab])()}
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
-stats();renderFiches();
+stats();renderCRFPA();
 </script>
 </body>
 </html>
