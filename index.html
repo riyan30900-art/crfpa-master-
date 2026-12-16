@@ -97,7 +97,7 @@ function stats(){document.getElementById("statCards").textContent=known;document
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function formatCrfpaText(raw){
 const clean=raw.replace(/<PARSED TEXT OF PAGE: [^>]+>/g,"").replace(/\f/g,"").replace(/Fiche de révision – Contrats spéciaux \| \d+/g,"").replace(/CRFPA 2018 • Fiche de révision/g,"").replace(/CRFPA 2019 • Fiche récapitulative/g,"");
-const blocks=clean.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);let mode="",opened=false,out="";
+const blocks=clean.replace(/\n(?=\s*\d+\.\s)/g,"\n\n").split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);let mode="",opened=false,out="";
 const close=()=>{if(opened){out+="</section>";opened=false}};
 const open=(m,label)=>{close();mode=m;opened=true;out+='<section class="doc-block '+m+'"><div class="doc-label">'+label+'</div>'};
 for(const block of blocks){const t=block.replace(/\n+/g," ").replace(/\s{2,}/g," ").trim();if(!t)continue;
