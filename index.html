@@ -11,7 +11,7 @@
     header{background:var(--navy);color:white;padding:25px max(22px,calc((100% - 1120px)/2));display:flex;align-items:center;justify-content:space-between;gap:20px}
     .brand{font-weight:800;font-size:22px;letter-spacing:-.5px}.brand span{color:#a9c5ff}.sub{color:#cbd5e1;font-size:13px}
     main{max-width:1120px;margin:28px auto;padding:0 20px}.welcome{margin-bottom:22px}.welcome h1{font-size:27px;margin:0 0 5px;letter-spacing:-.7px}.welcome p{color:var(--muted);margin:0}
-    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0 24px}.stat,.panel,.card{background:var(--white);border:1px solid var(--line);border-radius:14px}.stat{padding:16px 18px}.stat strong{font-size:25px;display:block}.stat span{font-size:13px;color:var(--muted)}
+    .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0 24px}.stat,.panel,.card{background:var(--white);border:1px solid var(--line);border-radius:14px}.stat{padding:16px 18px}.stat strong{font-size:25px;display:block}.stat span{font-size:13px;color:var(--muted)}
     nav{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px}.tab{border:1px solid var(--line);background:white;border-radius:9px;padding:10px 15px;font-weight:650;color:#475467;cursor:pointer}.tab.active{background:var(--navy);border-color:var(--navy);color:white}
     .panel{padding:22px;min-height:320px}.panel h2{margin:0 0 5px;font-size:20px}.muted{color:var(--muted)}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:17px 0}
     input,select,textarea{font:inherit;border:1px solid #d0d5dd;border-radius:8px;padding:10px 12px;background:white;color:var(--ink);max-width:100%}input{min-width:220px}textarea{width:100%;min-height:90px;resize:vertical}
@@ -244,7 +244,7 @@ footer{color:#8b96aa}
   <section class="stats">
     <div class="stat"><strong id="statCards">0</strong><span>Flashcards maîtrisées</span></div>
     <div class="stat"><strong id="statScore">—</strong><span>Dernier score au QCM</span></div>
-    <div class="stat"><strong id="statSheets">3</strong><span>Fiches CRFPA intégrées</span></div>
+    
   </section>
   <nav aria-label="Rubriques">
     <button class="tab active" data-tab="crfpa">Fiches CRFPA</button><button class="tab" data-tab="flashcards">Flashcards</button>
