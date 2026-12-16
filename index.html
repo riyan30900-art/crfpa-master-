@@ -119,7 +119,7 @@
 .crfpa-body .legal-foundation .doc-label{color:#244582!important}
 .crfpa-body .legal-foundation p{margin:5px 0!important}
 .crfpa-body .doc-label{display:block;margin:0 0 9px!important;color:#536b96!important;font-size:11px!important;line-height:1.4!important;letter-spacing:.08em;text-transform:uppercase;font-weight:800!important}
-.crfpa-body .condition-card{display:grid!important;grid-template-columns:34px minmax(0,1fr)!important;gap:12px!important;align-items:start!important;margin:12px 0!important;padding:15px 17px!important;background:#f7f9fd!important;border:1px solid #e1e8f3!important;border-radius:11px!important;box-sizing:border-box!important;width:100%!important}
+.crfpa-body .condition-group{display:block!important;margin:14px 0!important;padding:15px 17px!important;background:#f7f9fd!important;border:1px solid #e1e8f3!important;border-radius:11px!important}.crfpa-body .condition-sub{display:block!important;margin:12px 0!important;padding:15px 17px!important;background:#f7f9fd!important;border:1px solid #e1e8f3!important;border-radius:11px!important}.crfpa-body .condition-card{display:grid!important;grid-template-columns:34px minmax(0,1fr)!important;gap:12px!important;align-items:start!important;margin:12px 0!important;padding:15px 17px!important;background:#f7f9fd!important;border:1px solid #e1e8f3!important;border-radius:11px!important;box-sizing:border-box!important;width:100%!important}
 .crfpa-body .condition-letter{display:grid!important;place-items:center!important;width:31px!important;height:31px!important;border-radius:9px!important;background:#dce8ff!important;color:#23498c!important;font-size:13px!important;font-weight:800!important}
 .crfpa-body .condition-content{min-width:0!important}
 .crfpa-body .condition-content p{margin:2px 0 8px!important}
@@ -174,7 +174,7 @@ for(let rawBlock of blocks){
  if(isMain(t)){close();condIndex=0;inDemand=true;out+='<h3 class="doc-subsection">'+escapeHtml(t)+'</h3>';continue}
  if(/^FONDEMENT (?:PRINCIPAL|SUBSIDIAIRE|INDEMNITAIRE)|^Fondement\s*:/i.test(t)){open("legal-foundation","Fondement juridique et sanction");continue}
  if(/^(Fondements|Articles)\s*:?$/i.test(t)){open("legal-foundation","Fondement juridique et articles complémentaires");continue}
- if(/^(Conditions|Conditions cumulatives|Conditions principales|Principes)\s*:?$/i.test(t)){close();mode="conditions";continue}
+ if(/^(Conditions|Conditions cumulatives|Conditions principales|Principes)\s*:?$/i.test(t)){open("condition-group","Conditions à vérifier");mode="conditions";continue}
  if(/^(Application au cas|Application|Application \/ conclusion|Application et conclusion|Confrontation|Pièges et application)\s*:?$/i.test(t)){open("application-block","Application aux faits");continue}
  if(/^(Conclusion|Conclusion \/ à mémoriser|À mémoriser|À retenir|Conclusion stratégique)\s*:?/i.test(t)){open("conclusion-block","Conclusion / sanction");const v=t.replace(/^(Conclusion|Conclusion \/ à mémoriser|À mémoriser|À retenir|Conclusion stratégique)\s*:?\s*/i,"");if(v)out+='<p>'+escapeHtml(v)+'</p>';continue}
  if(/^Conditions(?: cumulatives)?\s*:\s*/i.test(t)){close();mode="conditions";const v=t.replace(/^Conditions(?: cumulatives)?\s*:\s*/i,"");for(const p of v.split(/\s+(?=\d+\.\s)/))condition(p);continue}
@@ -182,7 +182,7 @@ for(let rawBlock of blocks){
  if(/^Fondements?\s*:\s*/i.test(t)||/^Articles\s*:/i.test(t)){open("legal-foundation","Fondement juridique et sanction");out+='<p>'+escapeHtml(t.replace(/^(Fondements?|Articles)\s*:\s*/i,""))+'</p>';continue}
  if(/^Sanction\s*:/i.test(t)){if(!mode)open("legal-foundation","Fondement juridique et sanction");out+='<p><b>Sanction — </b>'+escapeHtml(t.replace(/^Sanction\s*:\s*/i,""))+'</p>';continue}
  if(mode==="conditions"&&/^\d+\.\s+/.test(t)){for(const p of t.split(/\s+(?=\d+\.\s)/))condition(p);continue}
- if(/^[A-F]\.\s/.test(t)&&t.length<300){close();condIndex=0;out+='<div class="condition-card"><span class="condition-letter">'+t[0]+'</span><div class="condition-content"><p><b>'+escapeHtml(t.slice(3))+'</b></p></div></div>';mode="condition-sub";continue}
+ if(/^[A-F]\.\s/.test(t)&&t.length<300){open("condition-sub","Condition "+t[0]);out+="<p><b>"+escapeHtml(t.slice(3))+"</b></p>";continue}
  if(/^(Arguments de |LaborLex\s*[—:-]|LawEquity\s*[—:-]|FacturOnline\s*[—:-]|François\s*[—:-]|Arguments de LawEquity|Arguments de François)/i.test(t)){close();const adverse=/FacturOnline|François|vendeur|auditeur/i.test(t.slice(0,45));const who=t.split(/[—:]/)[0].replace(/^Arguments de /i,"");out+=arg(who,t.replace(/^[^—:]+[—:]\s*/,""),adverse);continue}
  if(/^(Règle|Preuves utiles|Preuves à rechercher|Choix du régime|Principe|Attention|À vérifier|Jurisprudence|Effets|Demande|Piège|Non-cumul|Responsabilité in solidum)\s*:/i.test(t)){close();const k=t.indexOf(":");out+='<section class="application-block">'+label(t.slice(0,k))+'<p>'+escapeHtml(t.slice(k+1).trim())+'</p></section>';continue}
  if(/^(•|[-–])\s*/.test(t)){if(!mode)open("legal-foundation","Articles complémentaires");out+='<p class="doc-bullet">'+escapeHtml(t.replace(/^(•|[-–])\s*/,""))+'</p>';continue}
