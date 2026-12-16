@@ -488,7 +488,7 @@ function saveCase(){const obj={demande:document.getElementById('demande').value,
 function loadCase(){const o=JSON.parse(localStorage.getItem('crfpa-case')||'{}');['demande','fondement','arguments'].forEach(k=>document.getElementById(k).value=o[k]||'')}
 function switchTab(tab){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));({crfpa:renderCRFPA,flashcards:renderCards}[tab])()}
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
-stats();renderCRFPA();
+/* Initialisation déplacée après le chargement des modules cloud. */
 
 
 /* ===== CRFPA MASTER — cloud layer ===== */
@@ -507,30 +507,49 @@ function renderAccount(){
  else{area.innerHTML='<span>Progression non synchronisée</span><button class="secondary" type="button" onclick="showAccount()">Se connecter</button>';}
 }
 async function initCloud(){
- if(!window.supabase){cloudStatus("Service cloud indisponible");return;}
- const {data,error}=await crfpaCloud.auth.getSession();
- if(error){cloudStatus("Connexion cloud à vérifier");console.error(error);return;}
- cloudUser=data.session?.user||null;renderAccount();
- crfpaCloud.auth.onAuthStateChange((_event,session)=>{cloudUser=session?.user||null;renderAccount();if(cloudUser){setTimeout(loadCloudData,0);}else{cloudProgress={};cloudQuizzes=[];cloudSessions=[];cloudTasks=[];cloudCases=[];stats();}});
- if(cloudUser)await loadCloudData();else{stats();renderDashboard();}
+ try{
+  if(!window.supabase){cloudStatus("Service cloud indisponible");return;}
+  const {data,error}=await crfpaCloud.auth.getSession();
+  if(error)throw error;
+  cloudUser=data.session?.user||null;renderAccount();
+  crfpaCloud.auth.onAuthStateChange((_event,session)=>{cloudUser=session?.user||null;renderAccount();if(cloudUser){setTimeout(()=>loadCloudData().catch(e=>{cloudStatus("Erreur de synchronisation");console.error(e);}),0);}else{cloudProgress={};cloudQuizzes=[];cloudSessions=[];cloudTasks=[];cloudCases=[];stats();renderDashboard();}});
+  if(cloudUser)await loadCloudData();else{stats();renderDashboard();}
+ }catch(e){cloudStatus("Erreur au démarrage du cloud");console.error("CRFPA cloud init:",e);renderDashboard();}
 }
 function showAccount(){
  view.innerHTML='<div class="auth-card"><span class="mini-tag">ESPACE PERSONNEL SÉCURISÉ</span><h2>Connexion à CRFPA Master</h2><p class="muted">Connecte-toi pour retrouver tes flashcards, tes statistiques et tes brouillons sur tous tes appareils.</p><label for="cloudEmail">Adresse e-mail</label><input id="cloudEmail" type="email" autocomplete="email" placeholder="toi@exemple.fr"><label for="cloudPassword">Mot de passe</label><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="8 caractères minimum"><div class="form-row"><button class="primary" onclick="loginCloud()">Se connecter</button><button class="secondary" onclick="signupCloud()">Créer mon compte</button></div><p id="authMessage" class="muted" aria-live="polite"></p><p class="muted" style="font-size:12px">Selon la configuration de sécurité, un e-mail de confirmation peut être nécessaire. Tes données personnelles sont isolées par compte.</p></div>';
 }
 async function loginCloud(){
  const email=document.getElementById("cloudEmail")?.value.trim(),password=document.getElementById("cloudPassword")?.value;
- const msg=document.getElementById("authMessage");if(!email||!password){if(msg)msg.textContent="Renseigne ton e-mail et ton mot de passe.";return;}
- if(msg)msg.textContent="Connexion…";
- const {error}=await crfpaCloud.auth.signInWithPassword({email,password});
- if(msg)msg.textContent=error?error.message:"Connexion réussie.";
+ const msg=document.getElementById("authMessage"),btn=document.querySelector(".auth-card .form-row button.primary");
+ if(!email||!password){if(msg)msg.textContent="Renseigne ton e-mail et ton mot de passe.";return;}
+ if(btn){btn.disabled=true;btn.textContent="Connexion…";}
+ if(msg)msg.textContent="Connexion sécurisée…";
+ try{
+  const request=crfpaCloud.auth.signInWithPassword({email,password});
+  const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("Le service met trop de temps à répondre. Réessaie.")),15000));
+  const {error}=await Promise.race([request,timeout]);if(error)throw error;
+  if(msg)msg.textContent="Connexion réussie. Chargement de tes données…";
+  await loadCloudData();switchTab("dashboard");
+ }catch(e){if(msg)msg.textContent="Connexion impossible : "+(e?.message||"erreur inconnue");}
+ finally{if(btn){btn.disabled=false;btn.textContent="Se connecter";}}
 }
 async function signupCloud(){
  const email=document.getElementById("cloudEmail")?.value.trim(),password=document.getElementById("cloudPassword")?.value;
- const msg=document.getElementById("authMessage");if(!email||!password){if(msg)msg.textContent="Renseigne ton e-mail et ton mot de passe.";return;}
+ const msg=document.getElementById("authMessage"),btn=document.querySelector(".auth-card .form-row button.secondary");
+ if(!email||!password){if(msg)msg.textContent="Renseigne ton e-mail et ton mot de passe.";return;}
  if(password.length<8){if(msg)msg.textContent="Choisis un mot de passe d'au moins 8 caractères.";return;}
- if(msg)msg.textContent="Création du compte…";
- const {data,error}=await crfpaCloud.auth.signUp({email,password,options:{emailRedirectTo:location.href.split("#")[0]}});
- if(msg)msg.textContent=error?error.message:(data.session?"Compte créé et connecté.":"Compte créé. Vérifie ta boîte mail pour confirmer l'adresse.");
+ if(btn){btn.disabled=true;btn.textContent="Création en cours…";}
+ if(msg)msg.textContent="Connexion au service sécurisé…";
+ try{
+  const request=crfpaCloud.auth.signUp({email,password,options:{emailRedirectTo:location.href.split("#")[0]}});
+  const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("Le service met trop de temps à répondre. Vérifie ta connexion puis réessaie.")),15000));
+  const {data,error}=await Promise.race([request,timeout]);
+  if(error)throw error;
+  if(data.session){if(msg)msg.textContent="Compte créé et connecté. Chargement de ton espace…";await loadCloudData();switchTab("dashboard");}
+  else if(msg)msg.textContent="Demande de création envoyée. Vérifie tes e-mails (et les courriers indésirables) pour confirmer ton adresse, puis connecte-toi.";
+ }catch(e){if(msg)msg.textContent="Création impossible : "+(e?.message||"erreur inconnue");}
+ finally{if(btn){btn.disabled=false;btn.textContent="Créer mon compte";}}
 }
 async function signOutCloud(){await crfpaCloud.auth.signOut();renderAccount();showAccount();}
 async function loadCloudData(){
