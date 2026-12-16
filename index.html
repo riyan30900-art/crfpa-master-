@@ -537,7 +537,7 @@ async function loadCloudData(){
  const err=results.find(x=>x.error)?.error;
  if(err){cloudStatus("Erreur de synchronisation");console.error(err);return;}
  cloudProgress=Object.fromEntries((results[0].data||[]).map(x=>[x.card_id,x]));
- cloudQuizzes=results[1].data||[];cloudSessions=results[2].data||[];cloudTasks=results[3].data||[];cloudCases=results[4].data||[];
+ cloudQuizzes=results[1].data||[];cloudSessions=results[2].data||[];cloudTasks=results[3].data||[];cloudCases=results[4].data||[];activeCaseId=cloudCases[0]?.id||null;
  await crfpaCloud.from("profiles").upsert({id:uid,display_name:cloudUser.email?.split("@")[0]||"Étudiant"},{onConflict:"id"});
  cloudStatus("Données synchronisées");stats();
  if(document.querySelector('.tab.active')?.dataset.tab==="dashboard")renderDashboard();
@@ -566,12 +566,12 @@ function renderDashboard(){
  const recent=cloudQuizzes.slice(0,5).map(x=>'<div class="bar-row"><span>'+cloudEsc(x.subject||x.quiz_type||"QCM")+'</span><div class="bar"><span style="width:'+Math.max(0,Math.min(100,Number(x.score)||0))+'%"></span></div><b>'+Math.round(x.score)+'%</b></div>').join("")||'<p class="muted">Tes prochains résultats apparaîtront ici.</p>';
  const today=new Date().toISOString().slice(0,10),todaySecs=cloudSessions.filter(x=>x.started_at?.slice(0,10)===today).reduce((n,x)=>n+Number(x.duration_seconds||0),0);
  view.innerHTML='<div class="welcome"><h2>Ton tableau de bord</h2><p class="muted">Une vue claire de tes progrès et de tes prochaines révisions.</p></div>'+
- '<div class="dashboard-grid"><section class="dash-card"><h3>Ma progression en flashcards</h3><div class="metric-big">'+pct+' %</div><div class="progress-line"><span style="width:'+pct+'%"></span></div><p class="muted">'+mastered+' cartes maîtrisées sur '+total+' · '+due+' à revoir aujourd’hui</p><button class="primary" onclick="switchTab(\\'flashcards\\')">Lancer mes révisions</button></section>'+
+ '<div class="dashboard-grid"><section class="dash-card"><h3>Ma progression en flashcards</h3><div class="metric-big">'+pct+' %</div><div class="progress-line"><span style="width:'+pct+'%"></span></div><p class="muted">'+mastered+' cartes maîtrisées sur '+total+' · '+due+' à revoir aujourd’hui</p><button class="primary" onclick="switchTab(\'flashcards\')">Lancer mes révisions</button></section>'+
  '<section class="dash-card"><h3>Mon rythme</h3><div class="profile-grid"><div><div class="metric-big">'+(mins/60).toFixed(1)+' h</div><small class="muted">Temps cumulé</small></div><div><div class="metric-big">'+getStreak()+'</div><small class="muted">Jour(s) de série</small></div><div><div class="metric-big">'+(todaySecs/60).toFixed(0)+'</div><small class="muted">Minutes aujourd’hui</small></div><div><div class="metric-big">'+tasksOpen+'</div><small class="muted">Tâches à faire</small></div></div></section>'+
  '<section class="dash-card"><h3>Évolution de mes QCM</h3>'+recent+'<p class="muted">Moyenne des tentatives : '+averageQuiz()+' % · '+cloudQuizzes.length+' tentative(s)</p></section>'+
  '<section class="dash-card"><h3>Objectif du jour</h3><p class="muted">Objectif indicatif : 90 minutes de travail.</p><div class="metric-big">'+Math.min(100,Math.round(todaySecs/5400*100))+' %</div><div class="progress-line"><span style="width:'+Math.min(100,todaySecs/5400*100)+'%"></span></div><button class="secondary" onclick="startStudySession()">Démarrer une session</button> <button class="secondary" onclick="stopStudySession()">Terminer</button></section></div>'+
  '<div class="cloud-note">'+(cloudUser?'Synchronisation active pour '+cloudEsc(cloudUser.email)+'.':'Connecte-toi pour activer la sauvegarde cloud et retrouver tes données sur ton iPhone.')+'</div>'+
- '<div class="toolbar"><button class="secondary" onclick="switchTab(\\'planning\\')">Voir mon planning ('+tasksOpen+')</button><button class="secondary" onclick="switchTab(\\'profile\\')">Mes statistiques détaillées</button></div>';
+ '<div class="toolbar"><button class="secondary" onclick="switchTab(\'planning\')">Voir mon planning ('+tasksOpen+')</button><button class="secondary" onclick="switchTab(\'profile\')">Mes statistiques détaillées</button></div>';
 }
 async function saveFlashcardGrade(index,grade){
  if(!cloudUser){showAccount();return;}
@@ -591,7 +591,7 @@ function renderCards(){
  if(!cloudUser){view.innerHTML='<h2>Flashcards intelligentes</h2><div class="cloud-note">Connecte-toi pour enregistrer ta progression et activer la répétition espacée entre tes appareils.</div><button class="primary" onclick="showAccount()">Se connecter</button>';return;}
  const due=cards.map((c,i)=>({c,i,p:cloudProgress[cardCloudId(i)]})).filter(x=>!x.p||!x.p.due_at||new Date(x.p.due_at)<=new Date());
  let idx=cardIndex%cards.length,entry={c:cards[idx],i:idx,p:cloudProgress[cardCloudId(idx)]};
- if(due.length&&!entry.p?.due_at||entry.p?.due_at&&new Date(entry.p.due_at)<=new Date())entry=due[0];
+ if(due.length&&(!entry.p?.due_at||new Date(entry.p.due_at)<=new Date()))entry=due[0];
  cardIndex=entry.i;const c=entry.c,p=entry.p,fl=flipped;
  view.innerHTML='<h2>Flashcards intelligentes</h2><p class="muted">Répétition espacée · '+due.length+' carte(s) à revoir · '+cards.length+' au total</p><div class="flash" onclick="flipCard()"><small>'+cloudEsc(c.kind||"Notion")+' · '+cloudEsc(c.lesson||"Contrats spéciaux")+' · '+(fl?"RÉPONSE":"QUESTION")+'</small><h3>'+(fl?cloudEsc(c.a):cloudEsc(c.q))+'</h3>'+(fl?'<p>'+cloudEsc(c.why||"")+'</p>':'<small>Clique sur la carte pour révéler la réponse</small>')+'</div>'+
  '<div class="flash-rating"><button class="danger" onclick="saveFlashcardGrade('+entry.i+',0)" '+(!fl?'disabled':'')+'>À revoir</button><button class="secondary" onclick="saveFlashcardGrade('+entry.i+',3)" '+(!fl?'disabled':'')+'>Difficile</button><button class="primary" onclick="saveFlashcardGrade('+entry.i+',4)" '+(!fl?'disabled':'')+'>Bien</button><button class="secondary" onclick="saveFlashcardGrade('+entry.i+',5)" '+(!fl?'disabled':'')+'>Facile</button></div>'+
@@ -617,7 +617,7 @@ async function stopStudySession(){
 }
 function renderPlanning(){
  const tasks=cloudTasks.filter(t=>currentTaskFilter==="all"||(currentTaskFilter==="open"?!t.completed:t.completed));
- view.innerHTML='<h2>Mon planning de révision</h2><p class="muted">Tes objectifs sont sauvegardés dans le cloud.</p><div class="toolbar"><input id="taskTitle" placeholder="Ex. : Réviser les articles 1130 à 1144"><input id="taskSubject" placeholder="Matière"><input id="taskDate" type="date"><button class="primary" onclick="addStudyTask()">Ajouter</button></div><div class="toolbar"><button class="secondary" onclick="currentTaskFilter=\\'all\\';renderPlanning()">Toutes</button><button class="secondary" onclick="currentTaskFilter=\\'open\\';renderPlanning()">À faire</button><button class="secondary" onclick="currentTaskFilter=\\'done\\';renderPlanning()">Terminées</button></div><div class="list">'+(tasks.map(t=>'<div class="task-row"><label><input type="checkbox" '+(t.completed?'checked':'')+' onchange="toggleStudyTask(\\''+t.id+'\\',this.checked)"><span><b>'+cloudEsc(t.title)+'</b><br><small class="muted">'+cloudEsc(t.subject||"Sans matière")+' · '+(t.due_date?new Date(t.due_date+"T12:00:00").toLocaleDateString("fr-FR"):"Sans échéance")+'</small></span></label><button class="danger" onclick="deleteStudyTask(\\''+t.id+'\\')">Supprimer</button></div>').join("")||'<div class="empty">Aucune tâche dans cette catégorie.</div>')+'</div>';
+ view.innerHTML='<h2>Mon planning de révision</h2><p class="muted">Tes objectifs sont sauvegardés dans le cloud.</p><div class="toolbar"><input id="taskTitle" placeholder="Ex. : Réviser les articles 1130 à 1144"><input id="taskSubject" placeholder="Matière"><input id="taskDate" type="date"><button class="primary" onclick="addStudyTask()">Ajouter</button></div><div class="toolbar"><button class="secondary" onclick="currentTaskFilter=\'all\';renderPlanning()">Toutes</button><button class="secondary" onclick="currentTaskFilter=\'open\';renderPlanning()">À faire</button><button class="secondary" onclick="currentTaskFilter=\'done\';renderPlanning()">Terminées</button></div><div class="list">'+(tasks.map(t=>'<div class="task-row"><label><input type="checkbox" '+(t.completed?'checked':'')+' onchange="toggleStudyTask(\''+t.id+'\',this.checked)"><span><b>'+cloudEsc(t.title)+'</b><br><small class="muted">'+cloudEsc(t.subject||"Sans matière")+' · '+(t.due_date?new Date(t.due_date+"T12:00:00").toLocaleDateString("fr-FR"):"Sans échéance")+'</small></span></label><button class="danger" onclick="deleteStudyTask(\''+t.id+'\')">Supprimer</button></div>').join("")||'<div class="empty">Aucune tâche dans cette catégorie.</div>')+'</div>';
 }
 async function addStudyTask(){
  if(!cloudUser){showAccount();return;}
@@ -657,7 +657,7 @@ nextQuestion=function(){
  const done=qi===questions.length-1;
  if(done&&cloudUser){
   const total=questions.length,correct=score,pct=total?Math.round(correct/total*100):0;
-  crfpaCloud.from("quiz_attempts").insert({user_id:cloudUser.id,year:2019,subject:"Droit des obligations",quiz_type:"qcm",score:pct,total,correct,duration_seconds:0,answers:quizAnswers}).then(({error})=>{if(error)console.error(error);else loadCloudData();});
+  crfpaCloud.from("quiz_attempts").insert({user_id:cloudUser.id,year:null,subject:"QCM général",quiz_type:"qcm",score:pct,total,correct,duration_seconds:0,answers:quizAnswers}).then(({error})=>{if(error)console.error(error);else loadCloudData();});
  }
  return oldNextQuestion();
 };
@@ -666,14 +666,15 @@ saveCase=async function(){
  localStorage.setItem("crfpa-case",JSON.stringify(obj));
  const draft=JSON.stringify(obj);
  if(cloudUser){
-  const row={user_id:cloudUser.id,year:2019,case_title:obj.demande.slice(0,120)||"Cas pratique libre",draft,elapsed_seconds:0,updated_at:cloudNow()};
-  const {error}=await crfpaCloud.from("case_attempts").insert(row);
+  const row={user_id:cloudUser.id,year:null,case_title:obj.demande.slice(0,120)||"Cas pratique libre",draft,elapsed_seconds:0,updated_at:cloudNow()};
+  let result;if(activeCaseId){result=await crfpaCloud.from("case_attempts").update(row).eq("id",activeCaseId).eq("user_id",cloudUser.id);}else{result=await crfpaCloud.from("case_attempts").insert(row).select("id").single();if(!result.error)activeCaseId=result.data.id;}
+  const error=result.error;
   const el=document.getElementById("saved");if(el)el.textContent=error?"Brouillon local sauvegardé ; erreur cloud : "+error.message:"Brouillon sauvegardé dans le cloud.";
   if(!error)await loadCloudData();
  }else{const el=document.getElementById("saved");if(el)el.textContent="Brouillon sauvegardé localement. Connecte-toi pour le synchroniser.";}
 };
 const oldRenderCas=renderCas;
-renderCas=function(){oldRenderCas();if(!cloudUser)return;const box=document.getElementById("previous");if(box)box.innerHTML='<div class="cloud-note">Tes brouillons seront synchronisés dès leur enregistrement.</div>'+(cloudCases.map(c=>'<div class="item"><b>'+cloudEsc(c.case_title)+'</b><p class="muted">'+new Date(c.updated_at).toLocaleString("fr-FR")+'</p><button class="secondary" onclick="restoreCase(\\''+c.id+'\\')">Reprendre ce brouillon</button></div>').join(""))};
+renderCas=function(){oldRenderCas();if(!cloudUser)return;const box=document.getElementById("previous");if(box)box.innerHTML='<div class="cloud-note">Tes brouillons seront synchronisés dès leur enregistrement.</div>'+(cloudCases.map(c=>'<div class="item"><b>'+cloudEsc(c.case_title)+'</b><p class="muted">'+new Date(c.updated_at).toLocaleString("fr-FR")+'</p><button class="secondary" onclick="restoreCase(\''+c.id+'\')">Reprendre ce brouillon</button></div>').join(""))};
 function restoreCase(id){
  const c=cloudCases.find(x=>x.id===id);if(!c)return;
  const d=JSON.parse(c.draft||"{}");["demande","fondement","arguments"].forEach(k=>{const el=document.getElementById(k);if(el)el.value=d[k]||"";});
